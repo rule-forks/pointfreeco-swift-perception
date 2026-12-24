@@ -7,8 +7,6 @@
 //
 // See https://swift.org/LICENSE.txt for license information
 //
-// Changed in rule-forks/pointfreeco-swift-perception.
-//
 //===----------------------------------------------------------------------===//
 
 import SwiftDiagnostics
@@ -286,7 +284,7 @@ extension PatternBindingListSyntax {
     _ prefix: String, in context: LocalMacroExpansionContext<some MacroExpansionContext>
   ) -> PatternBindingListSyntax {
     var bindings = self.map { $0 }
-    for index in bindings.indices {
+    for index in 0..<bindings.count {
       let binding = bindings[index]
       if let identifier = binding.pattern.as(IdentifierPatternSyntax.self) {
         bindings[index] = PatternBindingSyntax(
