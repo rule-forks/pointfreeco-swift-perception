@@ -52,6 +52,8 @@ The same holds for `https://github.com/pointfreeco/swift-issue-reporting`: this 
 
 A scratch package on Linux with Swift 6.4.4 proved the dependency, product and mirror lines on 25 December 2026: beside Point-Free's own swift-sharing 2.10.1, which takes both originals, it builds and prints the same as with the original.
 
+On Apple platforms a mirror helps only where the package that takes the original declares version 27 too: SwiftPM refuses a package that depends on one with a higher minimum version than its own. Most libraries declare a lower one, and such a library needs a fork of its own before it can stand beside this one there. Linux has no such limit.
+
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4 for Linux and for macOS, iOS, tvOS, watchOS and visionOS 27.
 
 No rule.codes package depends on this one.
