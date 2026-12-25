@@ -1,133 +1,61 @@
-# Perception
+# pointfreeco-swift-perception
 
-[![](https://img.shields.io/badge/documentation-gray?logo=swift&logoColor=white)](https://swiftpackageindex.com/pointfreeco/swift-perception/main/documentation/perception)
-[![CI](https://github.com/pointfreeco/swift-perception/actions/workflows/ci.yml/badge.svg)](https://github.com/pointfreeco/swift-perception/actions/workflows/ci.yml)
-[![Slack](https://img.shields.io/badge/slack-chat-informational.svg?label=Slack&logo=slack)](https://www.pointfree.co/slack-invite)
-[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fpointfreeco%2Fswift-perception%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/pointfreeco/swift-perception)
-[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fpointfreeco%2Fswift-perception%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/pointfreeco/swift-perception)
+Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
 
-Swift's Observation tools, back-ported to more platforms.
+A fork of `pointfreeco/swift-perception`. Not affiliated with `pointfreeco`.
 
-## Learn More
+The API of Point-Free's [swift-perception](https://github.com/pointfreeco/swift-perception) 2.0.12, over the Observation module of the Swift toolchain and rule.codes' [lock](https://github.com/rule-codes/lock).
 
-This library was created by [Brandon Williams][mbrandonw] and [Stephen Celis][stephencelis], who
-host the [Point-Free][pointfreeco] video series which explores advanced Swift language concepts.
+Point-Free's library brings Swift's Observation to systems older than iOS 17 and macOS 14. This package builds for version 27 of Apple's systems only, where Observation is always there. So the copy of Observation that Point-Free's library carries for older systems is gone, and the names stay. Use this package when your code, or a library you take, is written against Point-Free's names. New code uses `@Observable`.
 
-<a href="https://www.pointfree.co/">
-  <img alt="video poster image" src="https://d3rccdn33rt8ze.cloudfront.net/episodes/0252.jpeg" width="600">
-</a>
+Code that is written against Point-Free's library builds against this one when its manifest changes the lines below. The modules are still `Perception` and `PerceptionCore`.
 
-## Overview
-
-The Perception library back-ports `@Observable`, `withObservationTracking`, and `Observations` all
-the way back to iOS 13, macOS 10.15, tvOS 13 and watchOS 6. This means you can take advantage of
-all of Swift's observation tools today, even if you can't drop support for older Apple platforms.
-Using this library's tools works almost exactly as using the official tools, with one small
-exception.
-
-To begin, mark a class as being observable by using the `@Perceptible` macro instead of the
-`@Observable` macro:
+| Point-Free's name | What gives it here |
+|---|---|
+| `PerceptionRegistrar` | The toolchain's `ObservationRegistrar`, which the struct wraps |
+| `withPerceptionTracking` | The toolchain's `withObservationTracking` |
+| `Perceptions` | The toolchain's `Observations`, which the struct wraps |
+| `Perceptible` | Point-Free's protocol. The macro makes each such type `Observable` too, as the original does |
+| The macros `@Perceptible`, `@PerceptionTracked` and `@PerceptionIgnored` | Point-Free's code, over [swift-syntax](https://github.com/swiftlang/swift-syntax) |
+| `WithPerceptionTracking` | A view, scene or other content that passes its content on, as the original does on systems that have Observation |
+| `Environment.init(_:)` and `View.environment(_:)` for a perceptible object | Point-Free's code |
+| `PerceptionTracking` and the overloads of `withPerceptionTracking` behind the SPI `SwiftUI` | Declarations that track nothing. The original's track nothing either where the toolchain has Observation |
+| `Perception.Bindable` | The declaration. As in the original, the compiler refuses it from iOS 17 and macOS 14 on and names SwiftUI's `@Bindable` |
+| The warning that a view reads perceptible state without tracking it, in debug builds | Point-Free's code, with rule.codes' lock and `reportIssue` of the fork [pointfreeco-swift-issue-reporting](https://github.com/rule-forks/pointfreeco-swift-issue-reporting) |
 
 ```swift
-@Perceptible
-class FeatureModel {
-  var count = 0
-}
+// Point-Free's package
+.package(url: "https://github.com/pointfreeco/swift-perception", from: "2.0.12")
+.product(name: "Perception", package: "swift-perception")
+
+// This fork
+.package(url: "https://github.com/rule-forks/pointfreeco-swift-perception", branch: "main")
+.product(name: "Perception", package: "pointfreeco-swift-perception")
 ```
 
-Then you can hold onto a perceptible model in your view using a regular `let` property:
+On Apple platforms the manifest also declares at least version 27 for each platform it builds for, because this package does:
 
 ```swift
-struct FeatureView: View {
-  let model: FeatureModel
-
-  // ...
-}
+platforms: [.macOS("27.0"), .iOS("27.0")]
 ```
 
-And in the view's `body` you must wrap your content using the `WithPerceptionTracking` view in
-order for observation to be correctly hooked up:
+With that version the compiler takes the overloads for `Observable` types, in the original too. SwiftUI then tracks each `@Perceptible` model by itself, and the warning about untracked state no longer appears for it.
 
-```swift
-struct FeatureView: View {
-  let model: FeatureModel
+SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. Where another dependency still takes `https://github.com/pointfreeco/swift-perception`, the root package also sets a mirror, and SwiftPM fetches this fork in its place. SwiftPM reads the address with `.git` at its end as another one, so write the address as the other dependency writes it: set the line that fits, or both:
 
-  var body: some View {
-    WithPerceptionTracking {
-      Form {
-        Text("\(model.count)")
-        Button("Increment") { model.count += 1 }
-      }
-    }
-  }
-}
+```sh
+swift package config set-mirror --original https://github.com/pointfreeco/swift-perception --mirror https://github.com/rule-forks/pointfreeco-swift-perception
+swift package config set-mirror --original https://github.com/pointfreeco/swift-perception.git --mirror https://github.com/rule-forks/pointfreeco-swift-perception
 ```
 
-It's unfortunate to have to wrap your view's content in `WithPerceptionTracking`, but if you forget
-then you will helpfully get a runtime warning letting you know that observation is not set up
-correctly:
+The same holds for `https://github.com/pointfreeco/swift-issue-reporting`: this package stands on its fork, so a dependency that takes the original needs the mirror to `https://github.com/rule-forks/pointfreeco-swift-issue-reporting` too.
 
-> 🟣 Runtime Warning: Perceptible state '\FeatureModel.count' was accessed from a view but is not being tracked.
+A scratch package on Linux with Swift 6.4.4 proved the dependency, product and mirror lines on 25 December 2026: beside Point-Free's own swift-sharing 2.10.1, which takes both originals, it builds and prints the same as with the original.
 
-Finally, the `Observations` async sequence has been back-ported as `Perceptions`, which can be used
-to observe changes to perceptible and observable objects over time:
+Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4 for Linux and for macOS, iOS, tvOS, watchOS and visionOS 27.
 
-```swift
-let counts = Perceptions { model.count }
-for await count in counts {
-  print("Count changed: \(count)")
-}
-```
-
-### Bindable
-
-SwiftUI's `@Bindable` property wrapper has also been back-ported to support perceptible objects. You
-can simply qualify the property wrapper with the `Perception` module:
-
-```swift
-struct FeatureView: View {
-  @Perception.Bindable var model: FeatureModel
-
-  // ...
-}
-```
-
-### Environment
-
-SwiftUI's `@Environment` property wrapper and `environment` view modifier's support for observation
-has also been back-ported to support perceptible objects using the exact same APIs:
-
-```swift
-struct FeatureView: View {
-  @Environment(Settings.self) var settings
-
-  // ...
-}
-
-// In some parent view:
-.environment(settings)
-```
-
-## Community
-
-If you want to discuss this library or have a question about how to use it to solve a particular
-problem, there are a number of places you can discuss with fellow
-[Point-Free](https://www.pointfree.co) enthusiasts:
-
-  * For long-form discussions, we recommend the
-    [discussions](https://github.com/pointfreeco/swift-perception/discussions) tab of this repo.
-  * For casual chat, we recommend the
-    [Point-Free Community Slack](https://pointfree.co/slack-invite).
-
-## Documentation
-
-The latest documentation for the Perception APIs is available [here][docs].
+No rule.codes package depends on this one.
 
 ## License
 
-This library is released under the MIT license. See [LICENSE](LICENSE) for details.
-
-[pointfreeco]: https://www.pointfree.co
-[mbrandonw]: https://x.com/mbrandonw
-[stephencelis]: https://x.com/stephencelis
-[docs]: https://swiftpackageindex.com/pointfreeco/swift-perception/main/documentation/perception
+This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, documentation and the code marked above as Point-Free's are Point-Free's, under the MIT licence in `LICENSE-MIT`. The files whose header names the Swift project are Apple's and the Swift project authors', under the Apache License 2.0 with Runtime Library Exception in `LICENSE-APACHE`. Each file that comes from the upstream keeps its header.

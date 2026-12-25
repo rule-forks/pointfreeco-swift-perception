@@ -1,41 +1,126 @@
-import Foundation
+import Lock
 
-/// Globally enable or disable perception checks.
-///
-/// The library performs certain runtime checks to make sure that the tools are being used
-/// correctly. In particular, view bodies must be wrapped in the ``WithPerceptionTracking`` view
-/// in order for observation to be properly tracked. If the library detects state accessed outside
-/// ``withPerceptionTracking(_:onChange:)``, a perception check is done to detect if this access
-/// occurred in a SwiftUI view, and a runtime warning is triggered to let you know there is
-/// something to fix.
-///
-/// This check only happens in `DEBUG` builds, and so it does not affect App Store releases of your
-/// app. However, the checks can sometimes be costly and slow down your app in development if you
-/// frequently access state outside of observable contexts. To fully disable the checks, you can
-/// set this boolean to `false`.
-///
-/// > Warning: Turn off perception checks at your own peril. Without them it is much easier to
-/// > introduce broken features to pre-observation platforms.
+#if DEBUG && canImport(SwiftUI)
+    import Foundation
+    public import IssueReporting
+    import MachO
+#endif
+
 @available(
-  iOS, deprecated: 17, message: "'isPerceptionCheckingEnabled' is no longer needed in iOS 17+."
+    iOS,
+    deprecated: 17,
+    message: "'isPerceptionCheckingEnabled' is no longer needed in iOS 17+."
 )
 @available(
-  macOS, deprecated: 14, message: "'isPerceptionCheckingEnabled' is no longer needed in macOS 14+."
+    macOS,
+    deprecated: 14,
+    message: "'isPerceptionCheckingEnabled' is no longer needed in macOS 14+."
 )
 @available(
-  watchOS, deprecated: 10,
-  message: "'isPerceptionCheckingEnabled' is no longer needed in watchOS 10+."
+    watchOS,
+    deprecated: 10,
+    message: "'isPerceptionCheckingEnabled' is no longer needed in watchOS 10+."
 )
 @available(
-  tvOS, deprecated: 17, message: "'isPerceptionCheckingEnabled' is no longer needed in tvOS 17+."
+    tvOS,
+    deprecated: 17,
+    message: "'isPerceptionCheckingEnabled' is no longer needed in tvOS 17+."
 )
 public var isPerceptionCheckingEnabled: Bool {
-  get { perceptionChecking.withCriticalRegion(\.self) }
-  set { perceptionChecking.withCriticalRegion { $0 = newValue } }
+    get { checking.withLock { $0 } }
+    set { checking.withLock { $0 = newValue } }
 }
 
 #if DEBUG && canImport(SwiftUI)
-  private let perceptionChecking = _ManagedCriticalState(true)
+    // SAFETY: the setting is a synchronous global of the original's API, which any thread reads and writes.
+    private let checking = Lock(true)
 #else
-  private let perceptionChecking = _ManagedCriticalState(false)
+    // SAFETY: the setting is a synchronous global of the original's API, which any thread reads and writes.
+    private let checking = Lock(false)
+#endif
+
+#if DEBUG && canImport(SwiftUI)
+    extension PerceptionRegistrar {
+        @_transparent
+        @usableFromInline
+        func check<Subject, Member>(_ keyPath: KeyPath<Subject, Member>) {
+            if _isPerceptionCheckingEnabled,
+                PerceptionCore.isPerceptionCheckingEnabled,
+                !_PerceptionLocals.isInPerceptionTracking,
+                !_PerceptionLocals.skipPerceptionChecking,
+                isSwiftUI()
+            {
+                reportIssue(
+                    """
+                    Perceptible state '\(keyPath)' was accessed from a view but is not being tracked.
+
+                    Use this warning's stack trace to locate the view in question and wrap it with a \
+                    'WithPerceptionTracking' view. For example:
+
+                      var body: some View {
+                        WithPerceptionTracking {
+                          // ...
+                        }
+                      }
+
+                    This must also be done for any subviews with escaping trailing closures, such as \
+                    'GeometryReader':
+
+                      GeometryReader { proxy in
+                        WithPerceptionTracking {
+                          // ...
+                        }
+                      }
+
+                    If a view is using a binding derived from perceptible '@State', use \
+                    '@Perception.Bindable', instead. For example:
+
+                      @State var model = Model()
+                      var body: some View {
+                        WithPerceptionTracking {
+                          @Perception.Bindable var model = model
+                          Stepper("\\(count)", value: $model.count)
+                        }
+                      }
+
+                    """
+                )
+            }
+        }
+    }
+
+    // SAFETY: a synchronous read of a model, on any thread, looks its call stack up here. No actor can own it.
+    private let stacks = Lock<[Int: Bool]>([:])
+
+    @usableFromInline
+    func isSwiftUI() -> Bool {
+        let addresses = Thread.callStackReturnAddresses
+        let location = addresses.hashValue
+        return stacks.withLock { stacks in
+            if let known = stacks[location] { return known }
+            let result = addresses.reversed().contains { address in
+                graph.contains { $0.contains(address.uintValue) }
+            }
+            stacks[location] = result
+            return result
+        }
+    }
+
+    private let graph: [Range<UInt>] = (0..<_dyld_image_count()).compactMap { image in
+        guard let name = unsafe _dyld_get_image_name(image),
+            unsafe String(cString: name).hasSuffix("/AttributeGraph"),
+            let header = unsafe _dyld_get_image_header(image)
+        else { return nil }
+        var size: UInt = 0
+        #if _pointerBitWidth(_64)
+            let text = unsafe header.withMemoryRebound(to: mach_header_64.self, capacity: 1) { header in
+                unsafe getsegmentdata(header, "__TEXT", &size)
+            }
+        #else
+            let text = unsafe getsegmentdata(header, "__TEXT", &size)
+        #endif
+        guard let text = unsafe text else { return nil }
+        let start = unsafe UInt(bitPattern: text)
+        return start..<start + size
+    }
 #endif

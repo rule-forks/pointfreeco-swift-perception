@@ -1,4 +1,4 @@
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the Swift.org open source project
 //
@@ -7,17 +7,10 @@
 //
 // See https://swift.org/LICENSE.txt for license information
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
+//
+// Changed for this fork: its documentation is left out.
 
-/// A type that emits notifications to perceivers when underlying data changes.
-///
-/// > Important: This is a back-port of Swift's `Observable` protocol.
-///
-/// Conforming to this protocol signals to other APIs that the type supports
-/// perception. However, applying the `Perceptible` protocol by itself to a
-/// type doesn't add perception functionality to the type. Instead, always use
-/// the ``Perception/Perceptible()`` macro when adding perception
-/// support to a type.
 @available(iOS, deprecated: 26, renamed: "Observable")
 @available(macOS, deprecated: 26, renamed: "Observable")
 @available(watchOS, deprecated: 26, renamed: "Observable")
