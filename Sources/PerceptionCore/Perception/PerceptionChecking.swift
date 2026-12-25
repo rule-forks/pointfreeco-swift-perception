@@ -120,7 +120,7 @@ public var isPerceptionCheckingEnabled: Bool {
             let text = unsafe getsegmentdata(header, "__TEXT", &size)
         #endif
         guard let text = unsafe text else { return nil }
-        let start = unsafe UInt(bitPattern: text)
+        let start = UInt(bitPattern: text)
         return start..<start + size
     }
 #endif
