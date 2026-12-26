@@ -58,6 +58,15 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 
 No rule.codes package depends on this one.
 
+## What is kept from swift-perception 2.0.12
+
+These files are Point-Free's, byte for byte:
+
+- `Sources/PerceptionMacros`: the macros give Point-Free's shape, and no rule.codes package makes a type perceptible.
+- `Sources/PerceptionCore/SwiftUI/Environment.swift`: the functions that read and set a perceptible object in SwiftUI's environment are Point-Free's own names.
+- `Sources/PerceptionCore/Internal/Locals.swift`: the task locals that switch the check for untracked state are Point-Free's own names.
+- `Sources/PerceptionCore/Internal/Deprecations.swift`: one older form of `access`, which calls the present one.
+
 ## License
 
 This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, documentation and the code marked above as Point-Free's are Point-Free's, under the MIT licence in `LICENSE-MIT`. The files whose header names the Swift project are Apple's and the Swift project authors', under the Apache License 2.0 with Runtime Library Exception in `LICENSE-APACHE`. Each file that comes from the upstream keeps its header.

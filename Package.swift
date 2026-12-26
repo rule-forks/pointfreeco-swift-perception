@@ -33,7 +33,12 @@ let package = Package(
         .target(
             name: "PerceptionCore",
             dependencies: [
-                .product(name: "IssueReporting", package: "pointfreeco-swift-issue-reporting"),
+                // Only the check for untracked access reports issues, and it stands behind SwiftUI.
+                .product(
+                    name: "IssueReporting",
+                    package: "pointfreeco-swift-issue-reporting",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS])
+                ),
                 .product(name: "Lock", package: "lock"),
             ]
         ),
